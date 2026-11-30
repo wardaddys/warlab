@@ -31,8 +31,8 @@ QLabel *chip(const QString &text, ChipKind kind, const QString &tip, QWidget *pa
     l->setToolTip(tip);
     switch (kind) {
     case ChipKind::On:
-        l->setStyleSheet(QStringLiteral("color:#F5F6F8; background: rgba(10,132,255,0.14);"
-                                        "border: 1px solid rgba(10,132,255,0.45);"
+        l->setStyleSheet(QStringLiteral("color:#F5F6F8; background: rgba(34,211,238,0.14);"
+                                        "border: 1px solid rgba(34,211,238,0.45);"
                                         "border-radius: 6px; padding: 3px 9px;"));
         break;
     case ChipKind::Off: {

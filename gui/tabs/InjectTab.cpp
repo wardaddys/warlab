@@ -195,7 +195,7 @@ InjectTab::InjectTab(AppContext *ctx, QWidget *parent)
         "QPushButton { background:#14171C; border:1px solid rgba(255,255,255,0.06);"
         " border-radius:12px; padding:12px 14px; color:#A3AAB5; text-align:left; font-weight:600; }"
         "QPushButton:hover { background:#191D24; }"
-        "QPushButton:checked { background: rgba(10,132,255,0.14); border:1px solid #0A84FF; color:#F5F6F8; }");
+        "QPushButton:checked { background: rgba(34,211,238,0.14); border:1px solid #22D3EE; color:#F5F6F8; }");
     for (int i = 0; i < kActionCount; ++i) {
         auto *b = new QPushButton(QString::fromLatin1(kActionLabels[i]), gridCard);
         b->setCheckable(true);

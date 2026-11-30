@@ -22,12 +22,12 @@ inline QColor textPrimary()   { return QColor(0xF5, 0xF6, 0xF8); }
 inline QColor textSecondary() { return QColor(0xA3, 0xAA, 0xB5); }
 inline QColor textTertiary()  { return QColor(0x6E, 0x76, 0x81); }
 
-inline QColor accent()        { return QColor(0x0A, 0x84, 0xFF); }
-inline QColor accentSoft()    { return QColor(10, 132, 255, 36); }
-inline QColor success()       { return QColor(0x30, 0xD1, 0x58); }
-inline QColor warning()       { return QColor(0xFF, 0x9F, 0x0A); }
-inline QColor danger()        { return QColor(0xFF, 0x45, 0x3A); }
-inline QColor info()          { return QColor(0x64, 0xD2, 0xFF); }
+inline QColor accent()        { return QColor(0x22, 0xD3, 0xEE); }
+inline QColor accentSoft()    { return QColor(34, 211, 238, 36); }
+inline QColor success()       { return QColor(0x34, 0xD3, 0x99); }
+inline QColor warning()       { return QColor(0xF5, 0xA5, 0x24); }
+inline QColor danger()        { return QColor(0xFF, 0x3B, 0x52); }
+inline QColor info()          { return QColor(0x67, 0xE8, 0xF9); }
 inline QColor idle()          { return QColor(0x8E, 0x8E, 0x93); }
 
 inline int radiusChip()    { return 6; }
