@@ -223,44 +223,78 @@ void ScanTab::onAdaptersChanged()
 
 void ScanTab::startScan()
 {
-    const Adapter *a = current();
-    if (!a || !m_ctx->helper)
+    if (!m_ctx->helper || m_scanning)
         return;
-    if (m_scanning)
+
+    QVector<const Adapter *> targets;
+    if (m_ctx->adapterMode == AdapterMode::Both) {
+        for (const Adapter &a : m_ctx->adapters) {
+            if (a.present && a.id != QLatin1String("?"))
+                targets << &a;
+        }
+    } else if (const Adapter *a = current()) {
+        targets << a;
+    }
+    if (targets.isEmpty())
         return;
 
     m_scanning = true;
     m_startBtn->setEnabled(false);
     m_startBtn->setText(QStringLiteral("Scanning…"));
+    m_accum.clear();
+    m_pendingScans = targets.size();
+
     const bool passive = m_modeSel->currentIndex() == 1;
     m_banner->show(BannerBar::Level::Info,
-                   QStringLiteral("Looking for WiFi on adapter %1 — approve the password box if it pops up. Takes a few seconds.")
-                       .arg(a->id));
+                   targets.size() > 1
+                       ? QStringLiteral("Looking for WiFi on both adapters — approve the password box if it pops up.")
+                       : QStringLiteral("Looking for WiFi on adapter %1 — approve the password box if it pops up. Takes a few seconds.")
+                             .arg(targets.first()->id));
 
-    QJsonObject p;
-    p[QStringLiteral("usb_path")] = a->usbPath;
-    p[QStringLiteral("perm_mac")] = a->permMac;
-    p[QStringLiteral("passive")] = passive;
-    m_ctx->helper->call(QStringLiteral("scan.run"), p);
-    m_ctx->auditUi(QStringLiteral("scan.run"), a->id,
-                   passive ? QStringLiteral("passive") : QStringLiteral("active"),
-                   QStringLiteral("R"), QStringLiteral("sent"));
+    for (const Adapter *a : targets) {
+        QJsonObject p;
+        p[QStringLiteral("usb_path")] = a->usbPath;
+        p[QStringLiteral("perm_mac")] = a->permMac;
+        p[QStringLiteral("passive")] = passive;
+        m_ctx->helper->call(QStringLiteral("scan.run"), p);
+        m_ctx->auditUi(QStringLiteral("scan.run"), a->id,
+                       passive ? QStringLiteral("passive") : QStringLiteral("active"),
+                       QStringLiteral("R"), QStringLiteral("sent"));
+    }
 }
 
 void ScanTab::onScanFinished(const QJsonObject &reply)
 {
+    if (!m_scanning)
+        return;
+    if (m_pendingScans > 0)
+        --m_pendingScans;
+
+    if (reply.value(QStringLiteral("ok")).toBool()) {
+        const QVector<ScanResult> part = Iw::parseScan(reply.value(QStringLiteral("stdout")).toString());
+        for (const ScanResult &r : part) {
+            int found = -1;
+            for (int i = 0; i < m_accum.size(); ++i) {
+                if (m_accum[i].bssid.compare(r.bssid, Qt::CaseInsensitive) == 0) {
+                    found = i;
+                    break;
+                }
+            }
+            if (found < 0)
+                m_accum << r;
+            else if (r.signalDbm > m_accum[found].signalDbm)
+                m_accum[found] = r;
+        }
+    }
+
+    if (m_pendingScans > 0)
+        return;
+
     m_scanning = false;
     m_startBtn->setText(QStringLiteral("Start"));
     m_startBtn->setEnabled(current() != nullptr);
 
-    if (!reply.value(QStringLiteral("ok")).toBool()) {
-        m_banner->show(BannerBar::Level::Error,
-                       QStringLiteral("Scan failed: %1")
-                           .arg(reply.value(QStringLiteral("error")).toString(QStringLiteral("unknown error"))));
-        return;
-    }
-
-    m_results = Iw::parseScan(reply.value(QStringLiteral("stdout")).toString());
+    m_results = m_accum;
     m_model->setResults(m_results);
     rebuildStats();
     m_table->sortByColumn(3, Qt::DescendingOrder);

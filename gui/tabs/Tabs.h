@@ -157,6 +157,8 @@ private:
     Sparkline *m_detailSpark = nullptr;
     QStringList m_adapterIds;
     QVector<ScanResult> m_results;
+    QVector<ScanResult> m_accum;
+    int m_pendingScans = 0;
     bool m_scanning = false;
 };
 
