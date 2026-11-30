@@ -35,6 +35,7 @@ private slots:
 private:
     QWidget *buildHeader();
     QWidget *buildConsole();
+    void openPalette();
     void tickClock();
     void updatePills();
     void samplePps();

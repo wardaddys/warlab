@@ -19,6 +19,7 @@ public:
 
     QString currentTitle() const;
     int count() const { return m_titles.size(); }
+    QStringList titles() const { return m_titles; }
     void selectIndex(int index);
 
 signals:

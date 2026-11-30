@@ -12,10 +12,15 @@
 #include <QDir>
 #include <QFile>
 #include <QHBoxLayout>
+#include <QDialog>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QKeySequence>
+#include <QLineEdit>
+#include <QListWidget>
 #include <QPlainTextEdit>
+
+#include <functional>
 #include <QShortcut>
 #include <QLabel>
 #include <QPushButton>
@@ -98,6 +103,9 @@ MainWindow::MainWindow(const QString &projectRoot, QWidget *parent)
         auto *key = new QShortcut(QKeySequence(QStringLiteral("Ctrl+%1").arg(i + 1)), this);
         connect(key, &QShortcut::activated, this, [this, i] { m_shell->selectIndex(i); });
     }
+
+    auto *paletteKey = new QShortcut(QKeySequence(QStringLiteral("Ctrl+K")), this);
+    connect(paletteKey, &QShortcut::activated, this, &MainWindow::openPalette);
 
     refreshAdapters();
     auto *rescan = new QTimer(this);
@@ -217,6 +225,65 @@ QWidget *MainWindow::buildConsole()
             });
 
     return wrap;
+}
+
+void MainWindow::openPalette()
+{
+    struct Cmd { QString label; std::function<void()> run; };
+    QVector<Cmd> cmds;
+    const QStringList titles = m_shell->titles();
+    for (int i = 0; i < titles.size(); ++i)
+        cmds.push_back({QStringLiteral("Go to %1").arg(titles[i]), [this, i] { m_shell->selectIndex(i); }});
+    cmds.push_back({QStringLiteral("Unlock root"), [this] { m_helper->unlock(); }});
+    cmds.push_back({QStringLiteral("Refresh adapters"), [this] { refreshAdapters(); }});
+    cmds.push_back({QStringLiteral("Panic and stop"), [this] { onPanic(); }});
+
+    QDialog dlg(this);
+    dlg.setWindowTitle(QStringLiteral("Command palette"));
+    dlg.setModal(true);
+    dlg.resize(460, 340);
+    auto *v = new QVBoxLayout(&dlg);
+    v->setContentsMargins(12, 12, 12, 12);
+    v->setSpacing(8);
+
+    auto *search = new QLineEdit(&dlg);
+    search->setPlaceholderText(QStringLiteral("Type a command…"));
+    v->addWidget(search);
+    auto *list = new QListWidget(&dlg);
+    v->addWidget(list, 1);
+
+    auto rebuild = [&](const QString &q) {
+        list->clear();
+        for (const Cmd &c : cmds) {
+            if (q.isEmpty() || c.label.contains(q, Qt::CaseInsensitive))
+                list->addItem(c.label);
+        }
+        if (list->count() > 0)
+            list->setCurrentRow(0);
+    };
+    rebuild(QString());
+
+    auto runCurrent = [&] {
+        const QListWidgetItem *it = list->currentItem();
+        if (!it)
+            return;
+        const QString label = it->text();
+        for (const Cmd &c : cmds) {
+            if (c.label == label) {
+                dlg.accept();
+                c.run();
+                return;
+            }
+        }
+    };
+
+    connect(search, &QLineEdit::textChanged, &dlg, [&](const QString &q) { rebuild(q); });
+    connect(search, &QLineEdit::returnPressed, &dlg, [&] { runCurrent(); });
+    connect(list, &QListWidget::itemActivated, &dlg, [&] { runCurrent(); });
+    connect(list, &QListWidget::itemDoubleClicked, &dlg, [&] { runCurrent(); });
+
+    search->setFocus();
+    dlg.exec();
 }
 
 void MainWindow::tickClock()
