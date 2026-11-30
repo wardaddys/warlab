@@ -126,6 +126,14 @@ QWidget *MainWindow::buildHeader()
     h->addWidget(m_pillA);
     h->addWidget(m_pillB);
 
+    m_armBadge = new QLabel(QStringLiteral("● ARMED"), header);
+    m_armBadge->setFont(theme::uiFont(12, QFont::DemiBold));
+    m_armBadge->setStyleSheet(QStringLiteral("color:#F5A524; padding:0 10px;"));
+    m_armBadge->setVisible(false);
+    h->addWidget(m_armBadge);
+    connect(m_ctx.events, &AppEvents::armStateChanged, this,
+            [this](bool armed) { m_armBadge->setVisible(armed); });
+
     h->addStretch(1);
 
     m_unlockBtn = new QPushButton(header);
@@ -178,7 +186,12 @@ void MainWindow::refreshAdapters()
             pill->setDotColour(theme::idle());
             return;
         }
-        pill->setSubtitle(a->stateLabel());
+        QString s = a->stateLabel();
+        if (a->channel > 0)
+            s += QStringLiteral(" · ch %1").arg(a->channel);
+        if (a->txPowerDbm > 0.0)
+            s += QStringLiteral(" · %1 dBm").arg(a->txPowerDbm, 0, 'f', 0);
+        pill->setSubtitle(s);
         pill->setDotColour(colourForMode(a->stateLabel()));
     };
     apply(m_pillA, m_ctx.adapterById(QStringLiteral("A")));

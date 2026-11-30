@@ -44,6 +44,7 @@ private:
     Shell *m_shell = nullptr;
     Pill *m_pillA = nullptr;
     Pill *m_pillB = nullptr;
+    QLabel *m_armBadge = nullptr;
     QPushButton *m_unlockBtn = nullptr;
     QLabel *m_statusState = nullptr;
     QLabel *m_statusLast = nullptr;

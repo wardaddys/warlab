@@ -474,6 +474,9 @@ void InjectTab::setArmed(bool armed)
             m_ctx->auditUi(QStringLiteral("inject.disarm"), current() ? current()->id : QString(),
                            QString(), QStringLiteral("C"), QStringLiteral("disarmed"));
     }
+
+    if (m_ctx->events)
+        emit m_ctx->events->armStateChanged(m_armed);
 }
 
 void InjectTab::tickDisarm()
