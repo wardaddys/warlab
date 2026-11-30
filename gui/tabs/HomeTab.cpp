@@ -16,7 +16,7 @@ namespace {
 
 const char *const kTileQss =
     "QPushButton { background:#14171C; border:1px solid rgba(255,255,255,0.06);"
-    " border-radius:14px; text-align:left; }"
+    " border-radius:14px; text-align:left; min-height:84px; padding:0px; }"
     "QPushButton:hover { background:#191D24; border:1px solid rgba(255,255,255,0.12); }";
 
 }

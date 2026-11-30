@@ -207,10 +207,20 @@ QWidget *MainWindow::buildHeader()
     reflectLock(m_helper->unlocked());
 
     auto *panic = new QPushButton(QStringLiteral("■  STOP"), header);
-    panic->setProperty("danger", true);
     panic->setCursor(Qt::PointingHandCursor);
-    panic->setToolTip(QStringLiteral("Panic: stop the running action, bring both adapters down, and disarm"));
+    panic->setToolTip(QStringLiteral("Emergency stop: halts any running action, lowers both adapters, and disarms."));
+    const QString panicCalm = QStringLiteral(
+        "QPushButton{background:transparent;border:1px solid rgba(255,59,82,0.45);"
+        "color:#FF8A98;border-radius:8px;padding:6px 14px;font-weight:600;}"
+        "QPushButton:hover{background:rgba(255,59,82,0.14);}");
+    const QString panicHot = QStringLiteral(
+        "QPushButton{background:#FF3B52;border:1px solid #FF3B52;color:#FFFFFF;"
+        "border-radius:8px;padding:6px 14px;font-weight:700;}"
+        "QPushButton:hover{background:#FF5569;}");
+    panic->setStyleSheet(panicCalm);
     connect(panic, &QPushButton::clicked, this, &MainWindow::onPanic);
+    connect(m_ctx.events, &AppEvents::armStateChanged, this,
+            [panic, panicCalm, panicHot](bool armed) { panic->setStyleSheet(armed ? panicHot : panicCalm); });
     h->addWidget(panic);
 
     return header;
