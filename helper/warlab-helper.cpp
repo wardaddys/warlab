@@ -62,6 +62,7 @@ void printReply()
     QJsonObject o;
     o[QStringLiteral("ok")] = g_reply.ok;
     o[QStringLiteral("exit")] = g_reply.exit;
+    o[QStringLiteral("argv")] = QJsonArray::fromStringList(g_reply.argv);
     o[QStringLiteral("stdout")] = g_reply.out;
     o[QStringLiteral("stderr")] = g_reply.err;
     o[QStringLiteral("error")] = g_reply.error;

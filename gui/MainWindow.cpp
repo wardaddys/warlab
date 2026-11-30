@@ -12,8 +12,10 @@
 #include <QDir>
 #include <QFile>
 #include <QHBoxLayout>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QKeySequence>
+#include <QPlainTextEdit>
 #include <QShortcut>
 #include <QLabel>
 #include <QPushButton>
@@ -60,6 +62,8 @@ MainWindow::MainWindow(const QString &projectRoot, QWidget *parent)
 
     m_shell = new Shell(&m_ctx, central);
     v->addWidget(m_shell, 1);
+
+    v->addWidget(buildConsole());
 
     setCentralWidget(central);
 
@@ -173,6 +177,46 @@ QWidget *MainWindow::buildHeader()
     h->addWidget(panic);
 
     return header;
+}
+
+QWidget *MainWindow::buildConsole()
+{
+    auto *wrap = new QWidget(this);
+    auto *v = new QVBoxLayout(wrap);
+    v->setContentsMargins(14, 4, 14, 10);
+    v->setSpacing(4);
+
+    auto *label = new QLabel(QStringLiteral("ROOT CONSOLE"), wrap);
+    label->setProperty("role", "label");
+    v->addWidget(label);
+
+    m_console = new QPlainTextEdit(wrap);
+    m_console->setReadOnly(true);
+    m_console->setMaximumHeight(96);
+    m_console->setFont(theme::monoFont(12));
+    m_console->setStyleSheet(QStringLiteral(
+        "background:#0D0F13; border:1px solid rgba(255,255,255,0.06); border-radius:10px;"));
+    m_console->setPlaceholderText(
+        QStringLiteral("Privileged commands run through pkexec appear here."));
+    v->addWidget(m_console);
+
+    connect(m_helper, &HelperClient::finished, this,
+            [this](const QString &action, const QJsonObject &reply) {
+                QStringList argv;
+                for (const QJsonValue &a : reply.value(QStringLiteral("argv")).toArray())
+                    argv << a.toString();
+                const QString cmd = argv.isEmpty() ? action : argv.join(QLatin1Char(' '));
+                m_console->appendPlainText(QStringLiteral("root$ %1").arg(cmd));
+                if (reply.value(QStringLiteral("ok")).toBool()) {
+                    m_console->appendPlainText(QStringLiteral("  ok"));
+                } else {
+                    const QString err = reply.value(QStringLiteral("error")).toString();
+                    m_console->appendPlainText(
+                        QStringLiteral("  %1").arg(err.isEmpty() ? QStringLiteral("failed") : err));
+                }
+            });
+
+    return wrap;
 }
 
 void MainWindow::tickClock()

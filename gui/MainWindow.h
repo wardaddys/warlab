@@ -9,6 +9,7 @@
 class QLabel;
 class QTimer;
 class QPushButton;
+class QPlainTextEdit;
 
 namespace wl {
 
@@ -33,6 +34,7 @@ private slots:
 
 private:
     QWidget *buildHeader();
+    QWidget *buildConsole();
     void tickClock();
     void updatePills();
     void samplePps();
@@ -50,6 +52,7 @@ private:
     Pill *m_pillB = nullptr;
     QLabel *m_armBadge = nullptr;
     QPushButton *m_unlockBtn = nullptr;
+    QPlainTextEdit *m_console = nullptr;
     QLabel *m_statusState = nullptr;
     QLabel *m_statusLast = nullptr;
     QLabel *m_statusClock = nullptr;
