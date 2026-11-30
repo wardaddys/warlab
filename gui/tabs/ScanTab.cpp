@@ -68,10 +68,10 @@ ScanTab::ScanTab(AppContext *ctx, QWidget *parent)
     auto *head = new QHBoxLayout();
     auto *titles = new QVBoxLayout();
     titles->setSpacing(2);
-    auto *title = new QLabel(QStringLiteral("Scan"), this);
+    auto *title = new QLabel(QStringLiteral("See nearby WiFi"), this);
     title->setFont(theme::uiFont(22, QFont::DemiBold, true));
     title->setStyleSheet(QStringLiteral("color:#F5F6F8;"));
-    auto *sub = new QLabel(QStringLiteral("Pick an adapter and press Start to list nearby networks — receive only"), this);
+    auto *sub = new QLabel(QStringLiteral("Press Start to list the WiFi networks around you. This only listens — it sends nothing out."), this);
     sub->setFont(theme::uiFont(13));
     sub->setStyleSheet(QStringLiteral("color:#A3AAB5;"));
     titles->addWidget(title);
@@ -84,21 +84,22 @@ ScanTab::ScanTab(AppContext *ctx, QWidget *parent)
     head->addWidget(m_adapterSel, 0, Qt::AlignVCenter);
     head->addSpacing(8);
     m_modeSel = new SegmentedControl(this);
-    m_modeSel->setOptions({QStringLiteral("active"), QStringLiteral("passive")});
+    m_modeSel->setOptions({QStringLiteral("Faster"), QStringLiteral("Quieter")});
+    m_modeSel->setToolTip(QStringLiteral("Faster also pokes networks so hidden ones show up. Quieter only listens."));
     head->addWidget(m_modeSel, 0, Qt::AlignVCenter);
     head->addSpacing(8);
     m_startBtn = new QPushButton(QStringLiteral("Start"), this);
     m_startBtn->setProperty("accent", true);
     m_startBtn->setCursor(Qt::PointingHandCursor);
     head->addWidget(m_startBtn, 0, Qt::AlignVCenter);
-    auto *exportBtn = new QPushButton(QStringLiteral("Export CSV"), this);
+    auto *exportBtn = new QPushButton(QStringLiteral("Save to file"), this);
     exportBtn->setProperty("ghost", true);
     exportBtn->setCursor(Qt::PointingHandCursor);
     head->addWidget(exportBtn, 0, Qt::AlignVCenter);
     root->addLayout(head);
 
     m_filter = new QLineEdit(this);
-    m_filter->setPlaceholderText(QStringLiteral("Filter by SSID, BSSID, channel or security…"));
+    m_filter->setPlaceholderText(QStringLiteral("Search by name, channel, or lock type…"));
     m_filter->setClearButtonEnabled(true);
     root->addWidget(m_filter);
 
@@ -107,10 +108,10 @@ ScanTab::ScanTab(AppContext *ctx, QWidget *parent)
 
     auto *statsRow = new QHBoxLayout();
     statsRow->setSpacing(16);
-    m_apCount = stat(QStringLiteral("APs seen"), this);
-    m_strongest = stat(QStringLiteral("Strongest"), this);
+    m_apCount = stat(QStringLiteral("Networks found"), this);
+    m_strongest = stat(QStringLiteral("Strongest signal"), this);
     m_strongest->setUnit(QStringLiteral("dBm"));
-    m_openCount = stat(QStringLiteral("Open networks"), this);
+    m_openCount = stat(QStringLiteral("No password"), this);
     m_topChannel = stat(QStringLiteral("Busiest channel"), this);
     statsRow->addWidget(m_apCount);
     statsRow->addWidget(m_strongest);
@@ -119,9 +120,9 @@ ScanTab::ScanTab(AppContext *ctx, QWidget *parent)
     root->addLayout(statsRow);
 
     QVBoxLayout *barsBody = nullptr;
-    Card *barsCard = section(QStringLiteral("APs per channel"), this, &barsBody);
+    Card *barsCard = section(QStringLiteral("Networks on each channel"), this, &barsBody);
     m_perChannel = new BarSeries(barsCard);
-    m_perChannel->setUnit(QStringLiteral("APs"));
+    m_perChannel->setUnit(QStringLiteral("networks"));
     barsBody->addWidget(m_perChannel);
     root->addWidget(barsCard);
 
@@ -217,7 +218,7 @@ void ScanTab::onAdaptersChanged()
 
     if (!have)
         m_banner->show(BannerBar::Level::Info,
-                       QStringLiteral("No adapter selected — plug one in, then press Start to scan."));
+                       QStringLiteral("No WiFi stick plugged in — plug one in, then press Start."));
 }
 
 void ScanTab::startScan()
@@ -233,8 +234,8 @@ void ScanTab::startScan()
     m_startBtn->setText(QStringLiteral("Scanning…"));
     const bool passive = m_modeSel->currentIndex() == 1;
     m_banner->show(BannerBar::Level::Info,
-                   QStringLiteral("%1 scan on %2 — authenticate if prompted. This can take a few seconds.")
-                       .arg(passive ? QStringLiteral("Passive") : QStringLiteral("Active"), a->id));
+                   QStringLiteral("Looking for WiFi on adapter %1 — approve the password box if it pops up. Takes a few seconds.")
+                       .arg(a->id));
 
     QJsonObject p;
     p[QStringLiteral("usb_path")] = a->usbPath;
@@ -265,10 +266,10 @@ void ScanTab::onScanFinished(const QJsonObject &reply)
     m_table->sortByColumn(3, Qt::DescendingOrder);
     if (m_results.isEmpty())
         m_banner->show(BannerBar::Level::Warning,
-                       QStringLiteral("Scan returned no access points in range."));
+                       QStringLiteral("No WiFi networks found nearby."));
     else
         m_banner->show(BannerBar::Level::Success,
-                       QStringLiteral("Found %1 access point%2.")
+                       QStringLiteral("Found %1 network%2 nearby.")
                            .arg(m_results.size()).arg(m_results.size() == 1 ? QString() : QStringLiteral("s")));
 }
 
