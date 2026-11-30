@@ -67,6 +67,33 @@ void HelperClient::call(const QString &action, const QJsonObject &params)
     pump();
 }
 
+void HelperClient::unlock()
+{
+    if (!available()) {
+        setUnlocked(false);
+        return;
+    }
+    m_queue.enqueue({QStringLiteral("ping"), {}});
+    emit queueChanged(m_queue.size());
+    pump();
+}
+
+void HelperClient::stop()
+{
+    m_queue.clear();
+    emit queueChanged(0);
+    if (m_broker && m_broker->state() != QProcess::NotRunning)
+        m_broker->write(QByteArrayLiteral("{\"action\":\"stop\"}\n"));
+}
+
+void HelperClient::setUnlocked(bool on)
+{
+    if (m_unlocked == on)
+        return;
+    m_unlocked = on;
+    emit lockStateChanged(on);
+}
+
 bool HelperClient::ensureBroker()
 {
     if (m_broker && m_broker->state() != QProcess::NotRunning)
@@ -153,7 +180,12 @@ void HelperClient::handleStdout()
             reply[QStringLiteral("error")] = QStringLiteral("could not parse helper reply");
         }
 
-        emit finished(action, reply);
+        if (action == QLatin1String("ping")) {
+            setUnlocked(reply.value(QStringLiteral("ok")).toBool());
+        } else {
+            setUnlocked(true);
+            emit finished(action, reply);
+        }
         emit queueChanged(m_queue.size());
         pump();
     }
@@ -185,11 +217,14 @@ void HelperClient::brokerDied(const QString &why)
         const QString action = m_currentAction;
         m_currentAction.clear();
         m_awaiting = false;
-        QJsonObject reply;
-        reply[QStringLiteral("ok")] = false;
-        reply[QStringLiteral("error")] = why;
-        emit finished(action, reply);
+        if (action != QLatin1String("ping")) {
+            QJsonObject reply;
+            reply[QStringLiteral("ok")] = false;
+            reply[QStringLiteral("error")] = why;
+            emit finished(action, reply);
+        }
     }
+    setUnlocked(false);
     emit queueChanged(m_queue.size());
 }
 
@@ -206,6 +241,7 @@ void HelperClient::cancel()
     m_buf.clear();
     m_currentAction.clear();
     m_awaiting = false;
+    setUnlocked(false);
     emit queueChanged(0);
 }
 

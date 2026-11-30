@@ -21,8 +21,13 @@ public:
     bool available() const;
 
     bool busy() const { return m_awaiting; }
+    bool unlocked() const { return m_unlocked; }
 
     void call(const QString &action, const QJsonObject &params = {});
+
+    void unlock();
+
+    void stop();
 
     void cancel();
 
@@ -33,6 +38,7 @@ signals:
 
     void finished(const QString &action, const QJsonObject &reply);
     void queueChanged(int pending);
+    void lockStateChanged(bool unlocked);
 
 private:
     struct Request
@@ -46,6 +52,7 @@ private:
     void handleStdout();
     void brokerDied(const QString &why);
     void failHead(const QString &error);
+    void setUnlocked(bool on);
 
     QString m_helper;
     QProcess *m_broker = nullptr;
@@ -53,6 +60,7 @@ private:
     QString m_currentAction;
     QByteArray m_buf;
     bool m_awaiting = false;
+    bool m_unlocked = false;
 };
 
 }
