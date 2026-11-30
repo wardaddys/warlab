@@ -57,10 +57,10 @@ AuditTab::AuditTab(AppContext *ctx, QWidget *parent)
     auto *head = new QHBoxLayout();
     auto *titles = new QVBoxLayout();
     titles->setSpacing(2);
-    auto *title = new QLabel(QStringLiteral("Audit"), this);
+    auto *title = new QLabel(QStringLiteral("History"), this);
     title->setFont(theme::uiFont(22, QFont::DemiBold, true));
     title->setStyleSheet(QStringLiteral("color:#F5F6F8;"));
-    auto *sub = new QLabel(QStringLiteral("Everything that happened — and the scope that gates it"), this);
+    auto *sub = new QLabel(QStringLiteral("Everything you've done, plus the list of gear you're allowed to test."), this);
     sub->setFont(theme::uiFont(13));
     sub->setStyleSheet(QStringLiteral("color:#A3AAB5;"));
     titles->addWidget(title);

@@ -122,10 +122,10 @@ InjectTab::InjectTab(AppContext *ctx, QWidget *parent)
     auto *head = new QHBoxLayout();
     auto *titles = new QVBoxLayout();
     titles->setSpacing(2);
-    auto *title = new QLabel(QStringLiteral("Inject"), this);
+    auto *title = new QLabel(QStringLiteral("Attacks (advanced)"), this);
     title->setFont(theme::uiFont(22, QFont::DemiBold, true));
     title->setStyleSheet(QStringLiteral("color:#F5F6F8;"));
-    auto *sub = new QLabel(QStringLiteral("Arm the gate, pick an action, then Run — transmitting only, scope-checked and logged"), this);
+    auto *sub = new QLabel(QStringLiteral("Switch the safety off, pick an action, then Run. This sends real signals — only on your own gear, only in the shielded room, and every run is logged."), this);
     sub->setFont(theme::uiFont(13));
     sub->setStyleSheet(QStringLiteral("color:#A3AAB5;"));
     titles->addWidget(title);

@@ -72,10 +72,10 @@ RadioTab::RadioTab(AppContext *ctx, QWidget *parent)
     auto *head = new QHBoxLayout();
     auto *titles = new QVBoxLayout();
     titles->setSpacing(2);
-    auto *title = new QLabel(QStringLiteral("Radio"), this);
+    auto *title = new QLabel(QStringLiteral("Radio setup"), this);
     title->setFont(theme::uiFont(22, QFont::DemiBold, true));
     title->setStyleSheet(QStringLiteral("color:#F5F6F8;"));
-    auto *sub = new QLabel(QStringLiteral("Mode, channel, power, MAC — staged, then applied through the helper"), this);
+    auto *sub = new QLabel(QStringLiteral("Change a stick's mode, channel, power, and MAC. Review the change, then apply it."), this);
     sub->setFont(theme::uiFont(13));
     sub->setStyleSheet(QStringLiteral("color:#A3AAB5;"));
     titles->addWidget(title);

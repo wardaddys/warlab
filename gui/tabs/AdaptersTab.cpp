@@ -106,10 +106,10 @@ AdaptersTab::AdaptersTab(AppContext *ctx, QWidget *parent)
     auto *head = new QHBoxLayout();
     auto *titles = new QVBoxLayout();
     titles->setSpacing(2);
-    auto *title = new QLabel(QStringLiteral("Adapters"), page);
+    auto *title = new QLabel(QStringLiteral("My adapters"), page);
     title->setFont(theme::uiFont(22, QFont::DemiBold, true));
     title->setStyleSheet(QStringLiteral("color: #F5F6F8;"));
-    auto *sub = new QLabel(QStringLiteral("Two radios, one window · identity = USB path + permanent MAC"), page);
+    auto *sub = new QLabel(QStringLiteral("Your two WiFi sticks. Each one is remembered by its USB port and permanent MAC, so the names never shuffle."), page);
     sub->setFont(theme::uiFont(13));
     sub->setStyleSheet(QStringLiteral("color: #A3AAB5;"));
     titles->addWidget(title);
