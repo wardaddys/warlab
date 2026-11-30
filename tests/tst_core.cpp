@@ -1,5 +1,6 @@
 #include "core/AdapterRegistry.h"
 #include "core/Audit.h"
+#include "core/DeckTelemetry.h"
 #include "core/Iw.h"
 #include "core/Scope.h"
 
@@ -64,6 +65,8 @@ private slots:
     void identityPortMove();
     void identityUnknownPermMac();
     void identityPersistence();
+
+    void parseDeckTelemetry();
 };
 
 void TstCore::bssidValidation()
@@ -351,6 +354,22 @@ void TstCore::identityPersistence()
     AdapterRegistry reg2;
     QVERIFY(reg2.load(path));
     QCOMPARE(reg2.known().size(), 1);
+}
+
+void TstCore::parseDeckTelemetry()
+{
+    const DeckFrame f = DeckTelemetry::parseLine(
+        QStringLiteral("LXVEOS/1 verify bssid=00:00:5e:00:53:a2 result=deauth_seen n=3"));
+    QVERIFY(f.valid);
+    QCOMPARE(f.type, QStringLiteral("verify"));
+    QCOMPARE(f.value(QStringLiteral("bssid")), QStringLiteral("00:00:5e:00:53:a2"));
+    QCOMPARE(f.value(QStringLiteral("result")), QStringLiteral("deauth_seen"));
+    QCOMPARE(f.value(QStringLiteral("n")), QStringLiteral("3"));
+    QCOMPARE(f.value(QStringLiteral("missing"), QStringLiteral("-")), QStringLiteral("-"));
+
+    QVERIFY(!DeckTelemetry::parseLine(QStringLiteral("garbage line")).valid);
+    QVERIFY(!DeckTelemetry::parseLine(QStringLiteral("LXVEOS/1")).valid);
+    QVERIFY(DeckTelemetry::parseLine(QStringLiteral("LXVEOS/1 status")).valid);
 }
 
 QTEST_MAIN(TstCore)

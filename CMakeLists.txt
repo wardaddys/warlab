@@ -21,6 +21,7 @@ set(WL_CORE_SOURCES
     core/Scope.cpp
     core/Audit.cpp
     core/HelperClient.cpp
+    core/DeckTelemetry.cpp
 )
 
 add_library(warlab-core STATIC ${WL_CORE_SOURCES})
