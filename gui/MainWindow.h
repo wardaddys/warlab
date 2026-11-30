@@ -6,6 +6,7 @@
 
 class QLabel;
 class QTimer;
+class QPushButton;
 
 namespace wl {
 
@@ -43,6 +44,7 @@ private:
     Shell *m_shell = nullptr;
     Pill *m_pillA = nullptr;
     Pill *m_pillB = nullptr;
+    QPushButton *m_unlockBtn = nullptr;
     QLabel *m_statusState = nullptr;
     QLabel *m_statusLast = nullptr;
     QLabel *m_statusClock = nullptr;

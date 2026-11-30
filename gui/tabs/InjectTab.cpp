@@ -299,8 +299,10 @@ InjectTab::InjectTab(AppContext *ctx, QWidget *parent)
     connect(m_ssid, &QLineEdit::textChanged, this, [this] { updatePreview(); });
     connect(m_src, &QLineEdit::textChanged, this, [this] { updatePreview(); });
 
-    if (m_ctx->events)
+    if (m_ctx->events) {
         connect(m_ctx->events, &AppEvents::adaptersChanged, this, &InjectTab::onAdaptersChanged);
+        connect(m_ctx->events, &AppEvents::panicRequested, this, [this] { setArmed(false); });
+    }
     if (m_ctx->helper)
         connect(m_ctx->helper, &HelperClient::finished, this,
                 [this](const QString &action, const QJsonObject &reply) {

@@ -10,6 +10,7 @@
 
 #include <QDir>
 #include <QHBoxLayout>
+#include <QJsonObject>
 #include <QKeySequence>
 #include <QShortcut>
 #include <QLabel>
@@ -127,10 +128,26 @@ QWidget *MainWindow::buildHeader()
 
     h->addStretch(1);
 
+    m_unlockBtn = new QPushButton(header);
+    m_unlockBtn->setCursor(Qt::PointingHandCursor);
+    m_unlockBtn->setToolTip(QStringLiteral("Authenticate once so later actions run without re-prompting"));
+    connect(m_unlockBtn, &QPushButton::clicked, this, [this] { m_helper->unlock(); });
+    h->addWidget(m_unlockBtn);
+
+    auto reflectLock = [this](bool unlocked) {
+        m_unlockBtn->setText(unlocked ? QStringLiteral("🔓  Root ready")
+                                      : QStringLiteral("🔒  Unlock root"));
+        m_unlockBtn->setEnabled(!unlocked);
+        m_unlockBtn->setStyleSheet(unlocked ? QStringLiteral("color:#30D158;")
+                                            : QStringLiteral("color:#F5F6F8;"));
+    };
+    connect(m_helper, &HelperClient::lockStateChanged, this, reflectLock);
+    reflectLock(m_helper->unlocked());
+
     auto *panic = new QPushButton(QStringLiteral("■  STOP"), header);
     panic->setProperty("danger", true);
     panic->setCursor(Qt::PointingHandCursor);
-    panic->setToolTip(QStringLiteral("Panic: cancel every helper action and disarm"));
+    panic->setToolTip(QStringLiteral("Panic: stop the running action, bring both adapters down, and disarm"));
     connect(panic, &QPushButton::clicked, this, &MainWindow::onPanic);
     h->addWidget(panic);
 
@@ -172,7 +189,19 @@ void MainWindow::refreshAdapters()
 
 void MainWindow::onPanic()
 {
-    m_helper->cancel();
+    m_helper->stop();
+
+    emit m_ctx.events->panicRequested();
+
+    for (const Adapter &a : m_ctx.adapters) {
+        if (!a.present || a.usbPath.isEmpty())
+            continue;
+        QJsonObject p;
+        p[QStringLiteral("usb_path")] = a.usbPath;
+        p[QStringLiteral("up")] = false;
+        m_helper->call(QStringLiteral("radio.set_link"), p);
+    }
+
     m_ctx.auditUi(QStringLiteral("panic"), QString(), QString(),
                   QStringLiteral("C"), QStringLiteral("ok"),
                   QStringLiteral("operator pressed STOP"));

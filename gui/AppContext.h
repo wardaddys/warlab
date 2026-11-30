@@ -27,6 +27,8 @@ signals:
     void refreshRequested();
 
     void navigateRequested(const QString &title);
+
+    void panicRequested();
 };
 
 struct AppContext
