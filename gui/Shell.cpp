@@ -30,6 +30,7 @@ Shell::Shell(AppContext *ctx, QWidget *parent)
         {"⚡", "Inject",       new InjectTab(ctx)},
         {"⌁", "Access point", new ApTab(ctx)},
         {"☰", "Audit",        new AuditTab(ctx)},
+        {"◈", "Deck",         new DeckTab(ctx)},
     };
 
     for (const Entry &e : entries) {

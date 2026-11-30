@@ -48,6 +48,7 @@ set(WL_GUI_SOURCES
     gui/tabs/InjectTab.cpp
     gui/tabs/ApTab.cpp
     gui/tabs/AuditTab.cpp
+    gui/tabs/DeckTab.cpp
 )
 
 qt_add_executable(warlab ${WL_GUI_SOURCES})

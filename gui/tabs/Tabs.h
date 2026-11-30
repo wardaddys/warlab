@@ -27,6 +27,7 @@ namespace wl {
 
 struct AppContext;
 struct Adapter;
+struct DeckFrame;
 class AdapterCard;
 class BannerBar;
 class SegmentedControl;
@@ -304,6 +305,22 @@ private:
     QLineEdit *m_scopeBssid = nullptr;
     QLineEdit *m_scopeNotes = nullptr;
     BannerBar *m_banner = nullptr;
+};
+
+class DeckTab : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit DeckTab(AppContext *ctx, QWidget *parent = nullptr);
+
+private:
+    void setLink(bool up);
+    void onFrame(const DeckFrame &frame);
+
+    AppContext *m_ctx = nullptr;
+    QLabel *m_status = nullptr;
+    QLabel *m_sub = nullptr;
+    QPlainTextEdit *m_log = nullptr;
 };
 
 }
