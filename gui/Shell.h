@@ -18,6 +18,8 @@ public:
     explicit Shell(AppContext *ctx, QWidget *parent = nullptr);
 
     QString currentTitle() const;
+    int count() const { return m_titles.size(); }
+    void selectIndex(int index);
 
 signals:
     void pageChanged(const QString &title);

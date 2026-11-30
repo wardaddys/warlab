@@ -65,4 +65,13 @@ QString Shell::currentTitle() const
     return m_titles.value(m_stack->currentIndex());
 }
 
+void Shell::selectIndex(int index)
+{
+    if (index < 0 || index >= m_titles.size())
+        return;
+    m_rail->setCurrentIndex(index);
+    m_stack->setCurrentIndex(index);
+    emit pageChanged(m_titles.value(index));
+}
+
 }

@@ -87,6 +87,12 @@ MainWindow::MainWindow(const QString &projectRoot, QWidget *parent)
     connect(m_ctx.events, &AppEvents::refreshRequested, this, &MainWindow::refreshAdapters);
     auto *refreshKey = new QShortcut(QKeySequence(QStringLiteral("Ctrl+R")), this);
     connect(refreshKey, &QShortcut::activated, this, &MainWindow::refreshAdapters);
+
+    for (int i = 0; i < m_shell->count() && i < 9; ++i) {
+        auto *key = new QShortcut(QKeySequence(QStringLiteral("Ctrl+%1").arg(i + 1)), this);
+        connect(key, &QShortcut::activated, this, [this, i] { m_shell->selectIndex(i); });
+    }
+
     refreshAdapters();
     auto *rescan = new QTimer(this);
     rescan->setInterval(5000);
