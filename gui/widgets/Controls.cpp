@@ -232,16 +232,18 @@ void NavRail::paintEvent(QPaintEvent *)
                                       : QColor(255, 255, 255, 12));
         }
         if (selected) {
-            p.fillRect(QRect(row.left(), row.top() + 9, 3, row.height() - 18),
-                       theme::accent());
+            QPainterPath cap;
+            cap.addRoundedRect(QRectF(row.left(), row.top() + 9, 3, row.height() - 18), 1.5, 1.5);
+            p.fillPath(cap, theme::accent());
         }
 
         const QColor fg = selected ? theme::textPrimary()
                                    : (hover ? theme::textPrimary() : theme::textSecondary());
-        p.setPen(fg);
+        p.setPen(selected ? theme::accent() : fg);
         p.setFont(theme::uiFont(16, QFont::Normal, true));
         p.drawText(QRect(row.left() + 14, row.top(), 24, row.height()),
                    Qt::AlignVCenter | Qt::AlignLeft, m_items[i].glyph);
+        p.setPen(fg);
         p.setFont(theme::uiFont(13, selected ? QFont::DemiBold : QFont::Normal));
         p.drawText(QRect(row.left() + 44, row.top(), row.width() - 50, row.height()),
                    Qt::AlignVCenter | Qt::AlignLeft, m_items[i].label);
