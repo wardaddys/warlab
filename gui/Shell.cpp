@@ -22,15 +22,15 @@ Shell::Shell(AppContext *ctx, QWidget *parent)
 
     struct Entry { const char *glyph; const char *label; QWidget *page; };
     const QVector<Entry> entries = {
-        {"⌂", "Home",         new HomeTab(ctx)},
-        {"▦", "Adapters",     new AdaptersTab(ctx)},
-        {"◉", "Radio",        new RadioTab(ctx)},
-        {"❉", "Scan",         new ScanTab(ctx)},
-        {"⬤", "Capture",      new CaptureTab(ctx)},
-        {"⚡", "Inject",       new InjectTab(ctx)},
-        {"⌁", "Access point", new ApTab(ctx)},
-        {"☰", "Audit",        new AuditTab(ctx)},
-        {"◈", "Deck",         new DeckTab(ctx)},
+        {"⌂", "Start here",         new HomeTab(ctx)},
+        {"❉", "See nearby WiFi",    new ScanTab(ctx)},
+        {"⬤", "Record traffic",     new CaptureTab(ctx)},
+        {"⌁", "Fake network",       new ApTab(ctx)},
+        {"⚡", "Attacks (advanced)", new InjectTab(ctx)},
+        {"◉", "Radio setup",        new RadioTab(ctx)},
+        {"▦", "My adapters",        new AdaptersTab(ctx)},
+        {"☰", "History",            new AuditTab(ctx)},
+        {"◈", "The hand",           new DeckTab(ctx)},
     };
 
     for (const Entry &e : entries) {

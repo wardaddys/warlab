@@ -29,10 +29,10 @@ HomeTab::HomeTab(AppContext *ctx, QWidget *parent)
     root->setContentsMargins(32, 28, 32, 28);
     root->setSpacing(18);
 
-    auto *title = new QLabel(QStringLiteral("warlab"), this);
+    auto *title = new QLabel(QStringLiteral("What do you want to do?"), this);
     title->setFont(theme::uiFont(30, QFont::DemiBold, true));
     title->setStyleSheet(QStringLiteral("color:#F5F6F8;"));
-    auto *tag = new QLabel(QStringLiteral("Two radios, one window. Passive by default — anything that transmits is armed first."), this);
+    auto *tag = new QLabel(QStringLiteral("Pick a task below. The app handles the hard parts. Anything that sends out a signal asks you first."), this);
     tag->setFont(theme::uiFont(14));
     tag->setStyleSheet(QStringLiteral("color:#A3AAB5;"));
     root->addWidget(title);
@@ -57,13 +57,14 @@ HomeTab::HomeTab(AppContext *ctx, QWidget *parent)
 
     struct Tile { const char *glyph; const char *title; const char *desc; const char *nav; };
     const Tile tiles[] = {
-        {"▦", "Adapters",     "See what's plugged in",       "Adapters"},
-        {"◉", "Radio",        "Mode, channel, power, MAC",   "Radio"},
-        {"❉", "Scan",         "Find nearby networks",        "Scan"},
-        {"⬤", "Capture",      "Record traffic to a file",    "Capture"},
-        {"⚡", "Inject",       "Transmit tests — armed",      "Inject"},
-        {"⌁", "Access point",  "Run an isolated lab AP",      "Access point"},
-        {"☰", "Audit",        "Review the log and scope",    "Audit"},
+        {"❉", "See nearby WiFi",    "Find the networks and devices around you.", "See nearby WiFi"},
+        {"⬤", "Record traffic",     "Save WiFi data to a file for later.",       "Record traffic"},
+        {"⌁", "Fake network",       "Run a safe practice WiFi network.",         "Fake network"},
+        {"⚡", "Attacks (advanced)", "Send test signals. You arm this first.",    "Attacks (advanced)"},
+        {"◉", "Radio setup",        "Change mode, channel, and power.",          "Radio setup"},
+        {"▦", "My adapters",        "See your two WiFi sticks and name them.",   "My adapters"},
+        {"☰", "History",            "Look back at everything you did.",          "History"},
+        {"◈", "The hand",           "Live readings from the deck.",              "The hand"},
     };
     int i = 0;
     for (const Tile &t : tiles) {
@@ -113,11 +114,11 @@ void HomeTab::onAdaptersChanged()
                            .arg(a.id, a.stateLabel());
     }
     if (present.isEmpty()) {
-        m_adapterSummary->setText(QStringLiteral("<span style='color:#8E8E93;'>No adapters detected.</span>"));
-        m_hint->setText(QStringLiteral("Plug in an adapter (it appears within a few seconds), then pick an action."));
+        m_adapterSummary->setText(QStringLiteral("<span style='color:#8E8E93;'>No WiFi sticks plugged in yet.</span>"));
+        m_hint->setText(QStringLiteral("Plug in a WiFi stick. It shows up here in a few seconds, then pick a task."));
     } else {
         m_adapterSummary->setText(present.join(QStringLiteral("&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;")));
-        m_hint->setText(QStringLiteral("Pick an action to get started. Reading is one click; transmitting needs the arm gate on the Inject tab."));
+        m_hint->setText(QStringLiteral("Everything that only listens is one click. Anything that sends a signal asks you to confirm first."));
     }
 }
 
