@@ -14,11 +14,19 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 
+#include <QDateTime>
+
+#include <cerrno>
 #include <csignal>
 #include <cstdio>
+#include <deque>
+#include <fcntl.h>
 #include <iostream>
+#include <poll.h>
 #include <string>
+#include <sys/wait.h>
 #include <unistd.h>
+#include <vector>
 
 using namespace wl;
 
@@ -912,44 +920,207 @@ void actAuditTail(const QJsonObject &p)
     g_reply.data[QStringLiteral("path")] = kAuditPath;
 }
 
+void brokerWrite(const QByteArray &line)
+{
+    std::fwrite(line.constData(), 1, static_cast<size_t>(line.size()), stdout);
+    std::fputc('\n', stdout);
+    std::fflush(stdout);
+}
+
 int runServe()
 {
-    const QString self = QCoreApplication::applicationFilePath();
-    std::string line;
-    while (std::getline(std::cin, line)) {
-        if (line.empty())
-            continue;
+    const QByteArray self = QCoreApplication::applicationFilePath().toLocal8Bit();
+    ::signal(SIGPIPE, SIG_IGN);
 
-        QByteArray replyLine;
-        const QByteArray reqBytes(line.data(), static_cast<int>(line.size()));
+    std::string inbuf;
+    std::deque<std::string> pending;
+
+    pid_t childPid = -1;
+    int childOut = -1;
+    QByteArray childBuf;
+    bool childStopping = false;
+    int stopPhase = 0;
+    qint64 stopAtMs = 0;
+
+    auto startAction = [&](const std::string &lineStr) -> bool {
+        const QByteArray reqBytes(lineStr.data(), static_cast<int>(lineStr.size()));
         QJsonParseError pe{};
         const QJsonDocument doc = QJsonDocument::fromJson(reqBytes, &pe);
         if (pe.error != QJsonParseError::NoError || !doc.isObject()) {
-            replyLine = R"({"ok":false,"error":"broker: malformed request"})";
-        } else {
-            const QJsonObject req = doc.object();
-            const QString action = req.value(QStringLiteral("action")).toString();
-            const QJsonObject params = req.value(QStringLiteral("params")).toObject();
-            QStringList args{action};
-            if (!params.isEmpty())
-                args << QString::fromUtf8(QJsonDocument(params).toJson(QJsonDocument::Compact));
+            brokerWrite(R"({"ok":false,"error":"broker: malformed request"})");
+            return false;
+        }
+        const QJsonObject req = doc.object();
+        const QString action = req.value(QStringLiteral("action")).toString();
+        const QJsonObject params = req.value(QStringLiteral("params")).toObject();
 
-            QProcess p;
-            p.start(self, args);
-            if (!p.waitForStarted(5000)) {
-                replyLine = R"({"ok":false,"error":"broker: could not start action"})";
-            } else {
+        std::vector<QByteArray> store;
+        store.push_back(self);
+        store.push_back(action.toUtf8());
+        if (!params.isEmpty())
+            store.push_back(QJsonDocument(params).toJson(QJsonDocument::Compact));
+        std::vector<char *> argv;
+        argv.reserve(store.size() + 1);
+        for (QByteArray &a : store)
+            argv.push_back(a.data());
+        argv.push_back(nullptr);
 
-                p.waitForFinished(650000);
-                replyLine = p.readAllStandardOutput().trimmed();
-                if (replyLine.isEmpty())
-                    replyLine = R"({"ok":false,"error":"broker: action produced no output"})";
+        int fds[2];
+        if (::pipe(fds) != 0) {
+            brokerWrite(R"({"ok":false,"error":"broker: pipe failed"})");
+            return false;
+        }
+
+        const pid_t pid = ::fork();
+        if (pid < 0) {
+            ::close(fds[0]);
+            ::close(fds[1]);
+            brokerWrite(R"({"ok":false,"error":"broker: fork failed"})");
+            return false;
+        }
+        if (pid == 0) {
+            ::setpgid(0, 0);
+            ::close(fds[0]);
+            const int devnull = ::open("/dev/null", O_RDONLY);
+            if (devnull >= 0) {
+                ::dup2(devnull, STDIN_FILENO);
+                ::close(devnull);
+            }
+            ::dup2(fds[1], STDOUT_FILENO);
+            ::close(fds[1]);
+            ::execv(self.constData(), argv.data());
+            ::_exit(127);
+        }
+
+        ::setpgid(pid, pid);
+        ::close(fds[1]);
+        childPid = pid;
+        childOut = fds[0];
+        childBuf.clear();
+        childStopping = false;
+        stopPhase = 0;
+        return true;
+    };
+
+    auto finishChild = [&]() {
+        int status = 0;
+        ::waitpid(childPid, &status, 0);
+        ::close(childOut);
+        QByteArray reply = childStopping ? QByteArray(R"({"ok":false,"error":"stopped"})")
+                                         : childBuf.trimmed();
+        if (reply.isEmpty())
+            reply = R"({"ok":false,"error":"broker: action produced no output"})";
+        brokerWrite(reply);
+        childPid = -1;
+        childOut = -1;
+        childBuf.clear();
+        childStopping = false;
+        stopPhase = 0;
+        while (!pending.empty()) {
+            const std::string next = pending.front();
+            pending.pop_front();
+            if (startAction(next))
+                break;
+        }
+    };
+
+    auto handleLine = [&](const std::string &lineStr) {
+        if (lineStr.empty())
+            return;
+        const QByteArray reqBytes(lineStr.data(), static_cast<int>(lineStr.size()));
+        QJsonParseError pe{};
+        const QJsonDocument doc = QJsonDocument::fromJson(reqBytes, &pe);
+        const QJsonObject req =
+            (pe.error == QJsonParseError::NoError && doc.isObject()) ? doc.object() : QJsonObject();
+        const QString action = req.value(QStringLiteral("action")).toString();
+
+        if (action == QLatin1String("ping")) {
+            brokerWrite(R"({"ok":true,"pong":true})");
+            return;
+        }
+        if (action == QLatin1String("stop")) {
+            if (childPid > 0 && !childStopping) {
+                childStopping = true;
+                stopPhase = 1;
+                stopAtMs = QDateTime::currentMSecsSinceEpoch();
+                ::kill(-childPid, SIGINT);
+            }
+            return;
+        }
+        if (childPid > 0)
+            pending.push_back(lineStr);
+        else
+            startAction(lineStr);
+    };
+
+    for (;;) {
+        struct pollfd fds[2];
+        int nf = 0;
+        fds[nf] = {0, POLLIN, 0};
+        const int si = nf;
+        ++nf;
+        int ci = -1;
+        if (childOut >= 0) {
+            fds[nf] = {childOut, POLLIN, 0};
+            ci = nf;
+            ++nf;
+        }
+
+        const int pr = ::poll(fds, nf, childStopping ? 300 : -1);
+        if (pr < 0) {
+            if (errno == EINTR)
+                continue;
+            break;
+        }
+        if (pr == 0) {
+            if (childStopping && childPid > 0) {
+                const qint64 now = QDateTime::currentMSecsSinceEpoch();
+                if (stopPhase == 1 && now - stopAtMs > 1500) {
+                    ::kill(-childPid, SIGTERM);
+                    stopPhase = 2;
+                } else if (stopPhase == 2 && now - stopAtMs > 3000) {
+                    ::kill(-childPid, SIGKILL);
+                    stopPhase = 3;
+                }
+            }
+            continue;
+        }
+
+        if (fds[si].revents & (POLLIN | POLLHUP)) {
+            char tmp[4096];
+            const ssize_t n = ::read(STDIN_FILENO, tmp, sizeof(tmp));
+            if (n > 0) {
+                inbuf.append(tmp, static_cast<size_t>(n));
+                size_t pos;
+                while ((pos = inbuf.find('\n')) != std::string::npos) {
+                    const std::string one = inbuf.substr(0, pos);
+                    inbuf.erase(0, pos + 1);
+                    handleLine(one);
+                }
+            } else if (n == 0) {
+                if (childPid > 0)
+                    ::kill(-childPid, SIGINT);
+                break;
+            } else if (errno != EAGAIN && errno != EINTR) {
+                break;
             }
         }
 
-        std::fwrite(replyLine.constData(), 1, static_cast<size_t>(replyLine.size()), stdout);
-        std::fputc('\n', stdout);
-        std::fflush(stdout);
+        if (ci >= 0 && (fds[ci].revents & (POLLIN | POLLHUP))) {
+            char tmp[4096];
+            const ssize_t n = ::read(childOut, tmp, sizeof(tmp));
+            if (n > 0)
+                childBuf.append(tmp, static_cast<int>(n));
+            else if (n == 0)
+                finishChild();
+            else if (errno != EAGAIN && errno != EINTR)
+                finishChild();
+        }
+    }
+
+    if (childPid > 0) {
+        int status = 0;
+        ::waitpid(childPid, &status, 0);
     }
     return 0;
 }
