@@ -19,6 +19,7 @@ class AuditLog;
 class Scope;
 class Shell;
 class Pill;
+class DeckBridge;
 
 class MainWindow : public QMainWindow
 {
@@ -47,11 +48,13 @@ private:
     HelperClient *m_helper = nullptr;
     AuditLog *m_uiAudit = nullptr;
     Scope *m_scope = nullptr;
+    DeckBridge *m_deck = nullptr;
 
     Shell *m_shell = nullptr;
     Pill *m_pillA = nullptr;
     Pill *m_pillB = nullptr;
     QLabel *m_armBadge = nullptr;
+    QLabel *m_deckBadge = nullptr;
     QPushButton *m_unlockBtn = nullptr;
     QPlainTextEdit *m_console = nullptr;
     QLabel *m_statusState = nullptr;

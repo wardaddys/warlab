@@ -7,6 +7,7 @@
 #include "core/Audit.h"
 #include "core/HelperClient.h"
 #include "core/Scope.h"
+#include "gui/DeckBridge.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -49,11 +50,13 @@ MainWindow::MainWindow(const QString &projectRoot, QWidget *parent)
     m_helper = new HelperClient(this);
     m_uiAudit = new AuditLog(AuditLog::defaultUiPath(projectRoot));
     m_scope = new Scope(Scope::load(m_ctx.scopePath()));
+    m_deck = new DeckBridge(this);
 
     m_ctx.registry = m_registry;
     m_ctx.helper = m_helper;
     m_ctx.uiAudit = m_uiAudit;
     m_ctx.scope = m_scope;
+    m_ctx.deck = m_deck;
 
     setWindowTitle(QStringLiteral("warlab"));
     resize(1180, 760);
@@ -117,6 +120,8 @@ MainWindow::MainWindow(const QString &projectRoot, QWidget *parent)
     m_ppsTimer->setInterval(1000);
     connect(m_ppsTimer, &QTimer::timeout, this, &MainWindow::samplePps);
     m_ppsTimer->start();
+
+    m_deck->start();
 }
 
 MainWindow::~MainWindow()
@@ -158,6 +163,18 @@ QWidget *MainWindow::buildHeader()
     h->addWidget(m_armBadge);
     connect(m_ctx.events, &AppEvents::armStateChanged, this,
             [this](bool armed) { m_armBadge->setVisible(armed); });
+
+    m_deckBadge = new QLabel(header);
+    m_deckBadge->setFont(theme::uiFont(12, QFont::DemiBold));
+    m_deckBadge->setToolTip(QStringLiteral("USB-CDC telemetry link to the deck"));
+    h->addWidget(m_deckBadge);
+    auto reflectDeck = [this](bool up) {
+        m_deckBadge->setText(up ? QStringLiteral("◈ deck") : QStringLiteral("◈ no deck"));
+        m_deckBadge->setStyleSheet(up ? QStringLiteral("color:#34D399; padding:0 10px;")
+                                      : QStringLiteral("color:#6E7681; padding:0 10px;"));
+    };
+    connect(m_deck, &DeckBridge::linkChanged, this, reflectDeck);
+    reflectDeck(m_deck->connected());
 
     h->addStretch(1);
 

@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets SerialPort)
 qt_standard_project_setup()
 
 set(WL_CORE_SOURCES
@@ -33,6 +33,7 @@ set(WL_GUI_SOURCES
     gui/Theme.cpp
     gui/AppContext.cpp
     gui/Shell.cpp
+    gui/DeckBridge.cpp
     gui/MainWindow.cpp
     gui/widgets/Charts.cpp
     gui/widgets/Controls.cpp
@@ -50,7 +51,7 @@ set(WL_GUI_SOURCES
 )
 
 qt_add_executable(warlab ${WL_GUI_SOURCES})
-target_link_libraries(warlab PRIVATE warlab-core Qt6::Widgets Qt6::Gui)
+target_link_libraries(warlab PRIVATE warlab-core Qt6::Widgets Qt6::Gui Qt6::SerialPort)
 target_compile_definitions(warlab PRIVATE WL_VERSION="${PROJECT_VERSION}")
 
 qt_add_executable(warlab-helper helper/warlab-helper.cpp)

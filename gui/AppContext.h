@@ -12,6 +12,7 @@ class AdapterRegistry;
 class HelperClient;
 class AuditLog;
 class Scope;
+class DeckBridge;
 
 class AppEvents : public QObject
 {
@@ -40,6 +41,7 @@ struct AppContext
     HelperClient *helper = nullptr;
     AuditLog *uiAudit = nullptr;
     Scope *scope = nullptr;
+    DeckBridge *deck = nullptr;
 
     QVector<Adapter> adapters;
     QString projectRoot;
