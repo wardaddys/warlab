@@ -9,6 +9,7 @@
 #include "core/Scope.h"
 #include "gui/DeckBridge.h"
 
+#include <QComboBox>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -177,6 +178,17 @@ QWidget *MainWindow::buildHeader()
     reflectDeck(m_deck->connected());
 
     h->addStretch(1);
+
+    auto *adapterMode = new QComboBox(header);
+    adapterMode->addItem(QStringLiteral("Adapters: Auto"), static_cast<int>(AdapterMode::Auto));
+    adapterMode->addItem(QStringLiteral("One watches, one acts"), static_cast<int>(AdapterMode::WatchAct));
+    adapterMode->addItem(QStringLiteral("Both together"), static_cast<int>(AdapterMode::Both));
+    adapterMode->setToolTip(QStringLiteral("How your two WiFi sticks share the work"));
+    connect(adapterMode, &QComboBox::currentIndexChanged, this, [this, adapterMode](int) {
+        m_ctx.adapterMode = static_cast<AdapterMode>(adapterMode->currentData().toInt());
+        emit m_ctx.events->adapterModeChanged(m_ctx.adapterMode);
+    });
+    h->addWidget(adapterMode);
 
     m_unlockBtn = new QPushButton(header);
     m_unlockBtn->setCursor(Qt::PointingHandCursor);

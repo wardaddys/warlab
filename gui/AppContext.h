@@ -14,6 +14,8 @@ class AuditLog;
 class Scope;
 class DeckBridge;
 
+enum class AdapterMode { Auto, WatchAct, Both };
+
 class AppEvents : public QObject
 {
     Q_OBJECT
@@ -24,6 +26,8 @@ public:
 signals:
 
     void adaptersChanged();
+
+    void adapterModeChanged(AdapterMode mode);
 
     void refreshRequested();
 
@@ -45,6 +49,7 @@ struct AppContext
 
     QVector<Adapter> adapters;
     QString projectRoot;
+    AdapterMode adapterMode = AdapterMode::Auto;
 
     QString configDir() const;
     QString logsDir() const;
