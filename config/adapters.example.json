@@ -1,0 +1,15 @@
+{
+    "adapters": [
+        {
+            "id": "A",
+            "perm_mac": "02:00:00:00:00:01",
+            "usb_path": "1-3"
+        },
+        {
+            "id": "B",
+            "perm_mac": "02:00:00:00:00:02",
+            "usb_path": "1-2"
+        }
+    ],
+    "note": "Example only. Copy to adapters.json and let the app fill in your real adapter MACs. adapters.json is gitignored (it holds real device identifiers). MACs here are locally-administered dummies."
+}

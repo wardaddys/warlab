@@ -1,0 +1,187 @@
+#include "gui/MainWindow.h"
+#include "gui/Shell.h"
+#include "gui/Theme.h"
+#include "gui/widgets/Controls.h"
+
+#include "core/AdapterRegistry.h"
+#include "core/Audit.h"
+#include "core/HelperClient.h"
+#include "core/Scope.h"
+
+#include <QDir>
+#include <QHBoxLayout>
+#include <QKeySequence>
+#include <QShortcut>
+#include <QLabel>
+#include <QPushButton>
+#include <QStatusBar>
+#include <QTime>
+#include <QTimer>
+#include <QVBoxLayout>
+
+namespace wl {
+
+MainWindow::MainWindow(const QString &projectRoot, QWidget *parent)
+    : QMainWindow(parent)
+    , m_projectRoot(projectRoot)
+{
+    m_ctx.projectRoot = projectRoot;
+
+    QDir().mkpath(m_ctx.configDir());
+    QDir().mkpath(m_ctx.logsDir());
+    QDir().mkpath(m_ctx.capturesDir());
+
+    m_ctx.events = new AppEvents(this);
+
+    m_registry = new AdapterRegistry();
+
+    m_registry->setPersistPath(m_ctx.identityPath());
+    m_helper = new HelperClient(this);
+    m_uiAudit = new AuditLog(AuditLog::defaultUiPath(projectRoot));
+    m_scope = new Scope(Scope::load(m_ctx.scopePath()));
+
+    m_ctx.registry = m_registry;
+    m_ctx.helper = m_helper;
+    m_ctx.uiAudit = m_uiAudit;
+    m_ctx.scope = m_scope;
+
+    setWindowTitle(QStringLiteral("warlab"));
+    resize(1180, 760);
+
+    auto *central = new QWidget(this);
+    auto *v = new QVBoxLayout(central);
+    v->setContentsMargins(0, 0, 0, 0);
+    v->setSpacing(0);
+
+    v->addWidget(buildHeader());
+
+    m_shell = new Shell(&m_ctx, central);
+    v->addWidget(m_shell, 1);
+
+    setCentralWidget(central);
+
+    m_statusState = new QLabel(QStringLiteral("● Ready"), this);
+    m_statusState->setStyleSheet(QStringLiteral("color: #30D158;"));
+    m_statusLast = new QLabel(QStringLiteral("last: —"), this);
+    m_statusLast->setStyleSheet(QStringLiteral("color: #A3AAB5;"));
+    m_statusClock = new QLabel(this);
+    m_statusClock->setFont(theme::monoFont(12));
+    m_statusClock->setStyleSheet(QStringLiteral("color: #6E7681;"));
+
+    statusBar()->addWidget(m_statusState);
+    statusBar()->addWidget(m_statusLast, 1);
+    statusBar()->addPermanentWidget(m_statusClock);
+    statusBar()->setSizeGripEnabled(false);
+
+    connect(m_shell, &Shell::pageChanged, this, [this](const QString &title) {
+        m_statusLast->setText(QStringLiteral("view: %1").arg(title));
+    });
+
+    m_clock = new QTimer(this);
+    m_clock->setInterval(1000);
+    connect(m_clock, &QTimer::timeout, this, &MainWindow::tickClock);
+    m_clock->start();
+    tickClock();
+
+    connect(m_ctx.events, &AppEvents::refreshRequested, this, &MainWindow::refreshAdapters);
+    auto *refreshKey = new QShortcut(QKeySequence(QStringLiteral("Ctrl+R")), this);
+    connect(refreshKey, &QShortcut::activated, this, &MainWindow::refreshAdapters);
+    refreshAdapters();
+    auto *rescan = new QTimer(this);
+    rescan->setInterval(5000);
+    connect(rescan, &QTimer::timeout, this, &MainWindow::refreshAdapters);
+    rescan->start();
+}
+
+MainWindow::~MainWindow()
+{
+    delete m_scope;
+    delete m_uiAudit;
+    delete m_registry;
+}
+
+QWidget *MainWindow::buildHeader()
+{
+    auto *header = new QWidget(this);
+    header->setFixedHeight(64);
+    header->setStyleSheet(QStringLiteral("background: #101216;"));
+
+    auto *h = new QHBoxLayout(header);
+    h->setContentsMargins(18, 0, 18, 0);
+    h->setSpacing(10);
+
+    auto *brand = new QLabel(QStringLiteral("◈  warlab"), header);
+    brand->setFont(theme::uiFont(17, QFont::DemiBold, true));
+    brand->setStyleSheet(QStringLiteral("color: #F5F6F8;"));
+    h->addWidget(brand);
+    h->addSpacing(14);
+
+    m_pillA = new Pill(header);
+    m_pillA->setTitle(QStringLiteral("A"));
+    m_pillA->setSubtitle(QStringLiteral("—"));
+    m_pillB = new Pill(header);
+    m_pillB->setTitle(QStringLiteral("B"));
+    m_pillB->setSubtitle(QStringLiteral("—"));
+    h->addWidget(m_pillA);
+    h->addWidget(m_pillB);
+
+    h->addStretch(1);
+
+    auto *panic = new QPushButton(QStringLiteral("■  STOP"), header);
+    panic->setProperty("danger", true);
+    panic->setCursor(Qt::PointingHandCursor);
+    panic->setToolTip(QStringLiteral("Panic: cancel every helper action and disarm"));
+    connect(panic, &QPushButton::clicked, this, &MainWindow::onPanic);
+    h->addWidget(panic);
+
+    return header;
+}
+
+void MainWindow::tickClock()
+{
+    m_statusClock->setText(QTime::currentTime().toString(QStringLiteral("HH:mm:ss")));
+}
+
+static QColor colourForMode(const QString &state)
+{
+    if (state == QLatin1String("monitor")) return theme::info();
+    if (state == QLatin1String("managed")) return theme::success();
+    if (state == QLatin1String("AP"))      return theme::accent();
+    if (state == QLatin1String("down"))    return theme::warning();
+    return theme::idle();
+}
+
+void MainWindow::refreshAdapters()
+{
+    m_ctx.adapters = m_registry->scan();
+
+    auto apply = [](Pill *pill, const Adapter *a) {
+        if (!a) {
+            pill->setSubtitle(QStringLiteral("absent"));
+            pill->setDotColour(theme::idle());
+            return;
+        }
+        pill->setSubtitle(a->stateLabel());
+        pill->setDotColour(colourForMode(a->stateLabel()));
+    };
+    apply(m_pillA, m_ctx.adapterById(QStringLiteral("A")));
+    apply(m_pillB, m_ctx.adapterById(QStringLiteral("B")));
+
+    emit m_ctx.events->adaptersChanged();
+}
+
+void MainWindow::onPanic()
+{
+    m_helper->cancel();
+    m_ctx.auditUi(QStringLiteral("panic"), QString(), QString(),
+                  QStringLiteral("C"), QStringLiteral("ok"),
+                  QStringLiteral("operator pressed STOP"));
+    m_statusState->setText(QStringLiteral("● Stopped"));
+    m_statusState->setStyleSheet(QStringLiteral("color: #FF9F0A;"));
+    QTimer::singleShot(1500, this, [this] {
+        m_statusState->setText(QStringLiteral("● Ready"));
+        m_statusState->setStyleSheet(QStringLiteral("color: #30D158;"));
+    });
+}
+
+}

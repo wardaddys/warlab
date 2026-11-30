@@ -1,0 +1,10 @@
+Interface wlan1
+	ifindex 14
+	wdev 0xa00000001
+	addr 02:00:00:00:00:11
+	type managed
+	wiphy 10
+	txpower 20.00 dBm
+	multicast TXQ:
+		qsz-byt	qsz-pkt	flows	drops	marks	overlmt	hashcol	tx-bytes	tx-packets
+		0	0	0	0	0	0	0	0		0

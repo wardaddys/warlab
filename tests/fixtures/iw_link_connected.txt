@@ -1,0 +1,11 @@
+Connected to 00:00:5e:00:53:a2 (on wlan0)
+	SSID: example-net
+	freq: 5765.0
+	RX: 1828723471 bytes (1369308 packets)
+	TX: 125828645 bytes (549902 packets)
+	signal: -60 dBm
+	rx bitrate: 351.0 MBit/s VHT-MCS 4 80MHz VHT-NSS 2
+	tx bitrate: 390.0 MBit/s VHT-MCS 4 80MHz short GI VHT-NSS 2
+	bss flags: short-preamble short-slot-time
+	dtim period: 1
+	beacon int: 100
