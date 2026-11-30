@@ -63,10 +63,10 @@ CaptureTab::CaptureTab(AppContext *ctx, QWidget *parent)
     auto *head = new QHBoxLayout();
     auto *titles = new QVBoxLayout();
     titles->setSpacing(2);
-    auto *title = new QLabel(QStringLiteral("Capture"), this);
+    auto *title = new QLabel(QStringLiteral("Record traffic"), this);
     title->setFont(theme::uiFont(22, QFont::DemiBold, true));
     title->setStyleSheet(QStringLiteral("color:#F5F6F8;"));
-    auto *sub = new QLabel(QStringLiteral("Pick a mode and channel, then press REC to record to a file"), this);
+    auto *sub = new QLabel(QStringLiteral("Choose what to record and which channel, then press REC to save it to a file."), this);
     sub->setFont(theme::uiFont(13));
     sub->setStyleSheet(QStringLiteral("color:#A3AAB5;"));
     titles->addWidget(title);
@@ -80,7 +80,9 @@ CaptureTab::CaptureTab(AppContext *ctx, QWidget *parent)
     head->addSpacing(8);
 
     m_mode = new QComboBox(this);
-    m_mode->addItems({QStringLiteral("airodump"), QStringLiteral("raw"), QStringLiteral("pmkid")});
+    m_mode->addItem(QStringLiteral("Networks & handshakes"), QStringLiteral("airodump"));
+    m_mode->addItem(QStringLiteral("Everything (raw)"), QStringLiteral("raw"));
+    m_mode->addItem(QStringLiteral("Fast WPA2 key (PMKID)"), QStringLiteral("pmkid"));
     m_mode->setToolTip(QStringLiteral("airodump: AP/client CSV + pcap · raw: tshark/tcpdump pcap · "
                                       "pmkid: hcxdumptool (transmits — risk T)"));
     head->addWidget(m_mode, 0, Qt::AlignVCenter);
@@ -100,7 +102,7 @@ CaptureTab::CaptureTab(AppContext *ctx, QWidget *parent)
     root->addLayout(head);
 
     auto *statusRow = new QHBoxLayout();
-    m_pathLabel = new QLabel(QStringLiteral("No capture yet."), this);
+    m_pathLabel = new QLabel(QStringLiteral("Nothing recorded yet."), this);
     m_pathLabel->setFont(theme::monoFont(12));
     m_pathLabel->setStyleSheet(QStringLiteral("color:#6E7681;"));
     m_pathLabel->setTextFormat(Qt::RichText);
@@ -117,7 +119,7 @@ CaptureTab::CaptureTab(AppContext *ctx, QWidget *parent)
     root->addWidget(m_banner);
 
     QVBoxLayout *chartBody = nullptr;
-    Card *chartCard = section(QStringLiteral("Packets / second (estimated)"), this, &chartBody);
+    Card *chartCard = section(QStringLiteral("Activity (packets per second)"), this, &chartBody);
     m_pps = new LiveChart(chartCard);
     m_pps->setUnit(QStringLiteral("pps"));
     m_pps->setColour(theme::accent());
@@ -148,15 +150,15 @@ CaptureTab::CaptureTab(AppContext *ctx, QWidget *parent)
     connect(m_pathLabel, &QLabel::linkActivated, this, [this] {
         if (!m_outPath.isEmpty()) {
             QGuiApplication::clipboard()->setText(m_outPath);
-            m_banner->show(BannerBar::Level::Info, QStringLiteral("Copied capture path to the clipboard."));
+            m_banner->show(BannerBar::Level::Info, QStringLiteral("Copied the file location."));
         }
     });
-    connect(m_mode, &QComboBox::currentTextChanged, this, [this](const QString &mode) {
+    connect(m_mode, &QComboBox::currentIndexChanged, this, [this] {
         if (!m_recording) {
-            if (mode == QLatin1String("pmkid"))
+            if (m_mode->currentData().toString() == QLatin1String("pmkid"))
                 m_banner->show(BannerBar::Level::Warning,
-                               QStringLiteral("PMKID capture transmits association and EAPOL requests "
-                                              "(risk T). Only inside the shielded room, against your own AP."));
+                               QStringLiteral("This sends a few packets to the network to grab its key fast. "
+                                              "Only inside the shielded room, on your own network."));
             else
                 m_banner->dismiss();
         }
@@ -206,7 +208,7 @@ void CaptureTab::onAdaptersChanged()
     m_mode->setEnabled(!m_recording);
     m_channel->setEnabled(!m_recording);
     if (!have && !m_recording)
-        m_banner->show(BannerBar::Level::Info, QStringLiteral("No adapter selected — plug one in to capture."));
+        m_banner->show(BannerBar::Level::Info, QStringLiteral("No WiFi stick plugged in — plug one in to record."));
 }
 
 void CaptureTab::toggleRecord()
@@ -234,7 +236,7 @@ void CaptureTab::toggleRecord()
     const Adapter *a = current();
     if (!a)
         return;
-    const QString mode = m_mode->currentText();
+    const QString mode = m_mode->currentData().toString();
     const int channel = m_channel->currentData().toInt();
 
     QJsonObject p;
@@ -298,7 +300,7 @@ void CaptureTab::onReply(const QString &action, const QJsonObject &reply)
         m_recBtn->setText(QStringLiteral("■ Stop"));
         m_recBtn->style()->unpolish(m_recBtn);
         m_recBtn->style()->polish(m_recBtn);
-        m_banner->show(BannerBar::Level::Success, QStringLiteral("Capturing. Stop is graceful."));
+        m_banner->show(BannerBar::Level::Success, QStringLiteral("Recording. Press Stop when you're done."));
         m_pollTimer->start();
         onAdaptersChanged();
         return;
