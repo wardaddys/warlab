@@ -727,7 +727,7 @@ void actApStart(const QJsonObject &p)
     const QString passphrase = p.value(QStringLiteral("passphrase")).toString();
     const int channel = p.value(QStringLiteral("channel")).toInt(6);
     const QString width = p.value(QStringLiteral("width")).toString(QStringLiteral("HT20"));
-    const QString country = p.value(QStringLiteral("country")).toString(QStringLiteral("PK"));
+    const QString country = p.value(QStringLiteral("country")).toString();
     const bool hidden = p.value(QStringLiteral("hidden")).toBool(false);
 
     if (ssid.isEmpty() || ssid.size() > 32)
@@ -745,7 +745,8 @@ void actApStart(const QJsonObject &p)
     conf += QStringLiteral("interface=%1\n").arg(t.iface);
     conf += QStringLiteral("driver=nl80211\n");
     conf += QStringLiteral("ssid=%1\n").arg(ssid);
-    conf += QStringLiteral("country_code=%1\n").arg(country);
+    if (!country.isEmpty())
+        conf += QStringLiteral("country_code=%1\n").arg(country);
     conf += QStringLiteral("hw_mode=g\n");
     conf += QStringLiteral("channel=%1\n").arg(channel);
     conf += QStringLiteral("ieee80211n=1\n");
