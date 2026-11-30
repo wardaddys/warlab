@@ -2,7 +2,9 @@
 
 #include "gui/AppContext.h"
 
+#include <QHash>
 #include <QMainWindow>
+#include <QString>
 
 class QLabel;
 class QTimer;
@@ -32,6 +34,8 @@ private slots:
 private:
     QWidget *buildHeader();
     void tickClock();
+    void updatePills();
+    void samplePps();
 
     QString m_projectRoot;
     AppContext m_ctx;
@@ -50,6 +54,11 @@ private:
     QLabel *m_statusLast = nullptr;
     QLabel *m_statusClock = nullptr;
     QTimer *m_clock = nullptr;
+    QTimer *m_ppsTimer = nullptr;
+
+    QHash<QString, quint64> m_pktLast;
+    QHash<QString, qint64> m_pktLastMs;
+    QHash<QString, double> m_ppsById;
 };
 
 }

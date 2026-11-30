@@ -8,7 +8,9 @@
 #include "core/HelperClient.h"
 #include "core/Scope.h"
 
+#include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QHBoxLayout>
 #include <QJsonObject>
 #include <QKeySequence>
@@ -98,6 +100,11 @@ MainWindow::MainWindow(const QString &projectRoot, QWidget *parent)
     rescan->setInterval(5000);
     connect(rescan, &QTimer::timeout, this, &MainWindow::refreshAdapters);
     rescan->start();
+
+    m_ppsTimer = new QTimer(this);
+    m_ppsTimer->setInterval(1000);
+    connect(m_ppsTimer, &QTimer::timeout, this, &MainWindow::samplePps);
+    m_ppsTimer->start();
 }
 
 MainWindow::~MainWindow()
@@ -182,11 +189,9 @@ static QColor colourForMode(const QString &state)
     return theme::idle();
 }
 
-void MainWindow::refreshAdapters()
+void MainWindow::updatePills()
 {
-    m_ctx.adapters = m_registry->scan();
-
-    auto apply = [](Pill *pill, const Adapter *a) {
+    auto apply = [this](Pill *pill, const Adapter *a) {
         if (!a) {
             pill->setSubtitle(QStringLiteral("absent"));
             pill->setDotColour(theme::idle());
@@ -197,12 +202,50 @@ void MainWindow::refreshAdapters()
             s += QStringLiteral(" · ch %1").arg(a->channel);
         if (a->txPowerDbm > 0.0)
             s += QStringLiteral(" · %1 dBm").arg(a->txPowerDbm, 0, 'f', 0);
+        const double pps = m_ppsById.value(a->id, -1.0);
+        if (a->up && pps >= 0.0)
+            s += pps >= 1000.0 ? QStringLiteral(" · %1k pps").arg(pps / 1000.0, 0, 'f', 1)
+                               : QStringLiteral(" · %1 pps").arg(pps, 0, 'f', 0);
         pill->setSubtitle(s);
         pill->setDotColour(colourForMode(a->stateLabel()));
     };
     apply(m_pillA, m_ctx.adapterById(QStringLiteral("A")));
     apply(m_pillB, m_ctx.adapterById(QStringLiteral("B")));
+}
 
+static quint64 readCounter(const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return 0;
+    return f.readAll().trimmed().toULongLong();
+}
+
+void MainWindow::samplePps()
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    for (const Adapter &a : m_ctx.adapters) {
+        if (!a.present || a.iface.isEmpty())
+            continue;
+        const QString base = QStringLiteral("/sys/class/net/%1/statistics/").arg(a.iface);
+        const quint64 pkts = readCounter(base + QStringLiteral("rx_packets"))
+                             + readCounter(base + QStringLiteral("tx_packets"));
+        if (m_pktLast.contains(a.iface)) {
+            const qint64 dtMs = now - m_pktLastMs.value(a.iface);
+            const quint64 last = m_pktLast.value(a.iface);
+            if (dtMs > 0 && pkts >= last)
+                m_ppsById[a.id] = static_cast<double>(pkts - last) * 1000.0 / static_cast<double>(dtMs);
+        }
+        m_pktLast[a.iface] = pkts;
+        m_pktLastMs[a.iface] = now;
+    }
+    updatePills();
+}
+
+void MainWindow::refreshAdapters()
+{
+    m_ctx.adapters = m_registry->scan();
+    updatePills();
     emit m_ctx.events->adaptersChanged();
 }
 
